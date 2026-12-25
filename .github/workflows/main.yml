@@ -22,7 +22,8 @@ jobs:
           npm install playwright
           npx playwright install --with-deps chromium
 
-      - name: Wpisz ISBN w formularzu SkupSzop
+      
+      - name: Dodaj książkę do wyceny SkupSzop
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -45,10 +46,16 @@ jobs:
             await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
             await poleISBN.fill('9788324084579');
 
-            console.log('Wpisany ISBN:', await poleISBN.inputValue());
+            console.log('ISBN:', await poleISBN.inputValue());
 
-            const przyciski = await page.locator('button:visible').allTextContents();
-            console.log('Widoczne przyciski:', JSON.stringify(przyciski, null, 2));
+            const dodaj = page.getByText('Dodaj do wyceny', { exact: false }).first();
+            await dodaj.click();
+
+            await page.waitForTimeout(3000);
+
+            console.log('TEKST STRONY PO DODANIU:');
+            console.log((await page.locator('body').innerText()).slice(-8000));
+
           } finally {
             await browser.close();
           }
