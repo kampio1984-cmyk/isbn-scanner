@@ -23,7 +23,8 @@ jobs:
           npx playwright install --with-deps chromium
 
       
-      - name: Dodaj książkę do wyceny SkupSzop
+      
+      - name: Odczytaj cenę SkupSzop
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -46,15 +47,22 @@ jobs:
             await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
             await poleISBN.fill('9788324084579');
 
-            console.log('ISBN:', await poleISBN.inputValue());
+            await page.getByText('Dodaj do wyceny', { exact: false }).first().click();
 
-            const dodaj = page.getByText('Dodaj do wyceny', { exact: false }).first();
-            await dodaj.click();
+            await page.waitForFunction(
+              () => document.body.innerText.includes('Wstępna wycena:'),
+              { timeout: 20000 }
+            );
 
-            await page.waitForTimeout(3000);
+            const tekst = await page.locator('body').innerText();
+            const wynik = tekst.match(/Wstępna wycena:\s*([\d\s]+[,.]?\d*)\s*zł/i);
 
-            console.log('TEKST STRONY PO DODANIU:');
-            console.log((await page.locator('body').innerText()).slice(-8000));
+            if (wynik) {
+              console.log('STATUS: OK');
+              console.log('SKUPSZOP_CENA:', wynik[1].trim().replace(/\s/g, '').replace(',', '.') + ' PLN');
+            } else {
+              console.log('STATUS: BRAK WYCENY');
+            }
 
           } finally {
             await browser.close();
