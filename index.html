@@ -177,5 +177,14 @@ msg.textContent="Brak dostępu do aparatu. Sprawdź uprawnienia Chrome.";
 }
 }
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("ISBN Scanner: tryb offline aktywny"))
+      .catch(error => console.error("Błąd Service Workera:", error));
+  });
+}
+</script>
 </body>
 </html>
