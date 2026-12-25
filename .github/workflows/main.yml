@@ -1,0 +1,46 @@
+
+name: Test SkupSzop
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-skupszop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Uruchom Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Zainstaluj Playwright
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+
+      - name: Otwórz SkupSzop i sprawdź formularz
+        run: |
+          node --input-type=module <<'EOF'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+
+          try {
+            await page.goto('https://skupszop.pl/sprzedaj', {
+              waitUntil: 'domcontentloaded',
+              timeout: 60000
+            });
+
+            console.log('Tytuł strony:', await page.title());
+            console.log('Adres strony:', page.url());
+            console.log('Pola formularza:', await page.locator('input').count());
+            console.log('Przyciski:', await page.locator('button').allTextContents());
+          } finally {
+            await browser.close();
+          }
+          EOF
