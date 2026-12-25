@@ -4,39 +4,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#172554">
 <title>ISBN Scanner</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f3f4f6;color:#111827;
-font-family:Arial,sans-serif}
-header{background:#111827;color:white;padding:25px 20px}
+body{margin:0;background:#f3f4f6;color:#111827;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:24px 20px}
 header h1{margin:0;font-size:25px}
 header p{color:#cbd5e1;font-size:13px}
-main{max-width:520px;margin:auto;padding:20px}
-.card{background:white;border-radius:16px;padding:18px;
-margin-bottom:16px;box-shadow:0 2px 8px #0000000c}
-label{font-weight:bold;font-size:14px}
-input{width:100%;padding:15px;margin-top:10px;
-border:1px solid #d1d5db;border-radius:10px;font-size:17px}
-button{border:0;border-radius:10px;padding:14px;
-font-size:15px;font-weight:bold;cursor:pointer}
-.primary{background:#2563eb;color:white;width:100%;margin-top:12px}
-.secondary{background:#e5e7eb;color:#111827;width:100%;margin-top:9px}
-.provider{display:flex;justify-content:space-between;
-align-items:center;padding:15px 0;border-bottom:1px solid #eee}
+main{max-width:520px;margin:auto;padding:18px}
+.card{background:white;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #0000000c}
+label{font-weight:bold;font-size:14px;display:block;margin-bottom:8px}
+input,select{width:100%;padding:15px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;background:white;margin-bottom:16px}
+button{border:0;border-radius:10px;padding:15px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:#2563eb;color:white;width:100%;margin-bottom:9px}
+.secondary{background:#e5e7eb;color:#111827;width:100%}
+#message{font-size:13px;margin-top:12px}
+.provider{display:flex;justify-content:space-between;align-items:center;padding:15px 10px;border-bottom:1px solid #eee}
 .provider:last-child{border:0}
 .name{font-weight:bold}
-.status{font-size:12px;color:#b45309}
-.price{font-weight:bold;color:#6b7280}
-.best{background:#ecfdf5;border:1px solid #86efac}
+.price{font-weight:bold;font-size:17px}
+.status{font-size:12px;color:#6b7280;margin-top:5px}
+.best{background:#ecfdf5;border:1px solid #86efac;border-radius:10px}
+.summary{background:#ecfdf5;border-radius:12px;padding:16px;margin-top:16px}
+.summary strong{font-size:20px;color:#15803d}
 .small{font-size:12px;color:#6b7280;line-height:1.5}
-#message{font-size:13px;margin-top:10px}
 footer{text-align:center;color:#9ca3af;font-size:12px;padding:20px}
 </style>
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#172554">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header>
@@ -47,53 +43,46 @@ footer{text-align:center;color:#9ca3af;font-size:12px;padding:20px}
 <main>
 <section class="card">
 <h3>Znajdź najlepszą wycenę</h3>
+
 <label for="isbn">Kod ISBN książki</label>
 <input id="isbn" type="text" inputmode="numeric"
 placeholder="Wpisz 13 cyfr ISBN" maxlength="17">
 
-<label for="condition" style="display:block;margin-top:18px">
-  Stan książki
-</label>
-<select id="condition"
-style="width:100%;padding:15px;margin-top:10px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;background:white">
-  <option value="jak-nowa" selected>Jak nowa</option>
-  <option value="minimalne">Minimalne ślady użytkowania</option>
-  <option value="dobry">Dobry</option>
-  <option value="widoczne">Widoczne ślady użytkowania</option>
+<label for="condition">Stan książki</label>
+<select id="condition">
+<option value="jak-nowa">Jak nowa</option>
+<option value="minimalne">Minimalne ślady użytkowania</option>
+<option value="dobry">Dobry</option>
+<option value="widoczne">Widoczne ślady użytkowania</option>
 </select>
+
 <button class="primary" onclick="checkISBN()">
 SPRAWDŹ WYCENY
 </button>
+
 <button class="secondary" onclick="scanISBN()">
 📷 SKANUJ KOD KRESKOWY
 </button>
+
 <div id="message"></div>
-<p class="small">Możesz wpisać ISBN ręcznie lub użyć aparatu telefonu.</p>
 </section>
 
 <section class="card">
 <h3>Wyniki porównania</h3>
 <div id="results">
-<p class="small">Wprowadź ISBN, aby rozpocząć sprawdzanie.</p>
-</div>
-</section>
-
-<section class="card">
-<h3>Historia</h3>
-<div id="history">
-<p class="small">Nie wykonano jeszcze żadnego skanowania.</p>
+<p class="small">Zeskanuj książkę, aby porównać ceny w czterech skupach.</p>
 </div>
 </section>
 </main>
 
-<footer>ISBN Scanner · Wersja 0.1</footer>
+<footer>ISBN Scanner · Wersja 0.2</footer>
 
 <script>
 const providers = [
-["SkupSzop","https://skupszop.pl/"],
-["SkupKsiążek.pl","https://skupksiazek.pl/"],
-["24litery","https://skup.24litery.pl/"],
-["SkoopBook","https://skoopbook.pl/wycena/"]
+"SkupSzop",
+"24litery",
+"SkoopBook",
+"Tezeusz"
 ];
 
 function normalize(value){
@@ -101,7 +90,7 @@ return value.replace(/\D/g,"");
 }
 
 function validISBN(value){
-if(value.length!==13) return false;
+if(value.length!==13)return false;
 let sum=0;
 for(let i=0;i<12;i++){
 sum+=Number(value[i])*(i%2===0?1:3);
@@ -109,10 +98,23 @@ sum+=Number(value[i])*(i%2===0?1:3);
 return (10-sum%10)%10===Number(value[12]);
 }
 
+function renderResults(){
+const results=document.getElementById("results");
+
+results.innerHTML=providers.map(name=>`
+<div class="provider">
+<div>
+<div class="name">${name}</div>
+<div class="status">Oczekuje na uruchomienie integracji</div>
+</div>
+<div class="price">—</div>
+</div>
+`).join("");
+}
+
 function checkISBN(){
 const isbn=normalize(document.getElementById("isbn").value);
 const msg=document.getElementById("message");
-const results=document.getElementById("results");
 
 if(!validISBN(isbn)){
 msg.style.color="#dc2626";
@@ -121,54 +123,53 @@ return;
 }
 
 msg.style.color="#15803d";
-msg.textContent="ISBN poprawny: "+isbn;
+msg.textContent="Poprawny ISBN: "+isbn+
+" · Stan: "+document.getElementById("condition").selectedOptions[0].text;
 
-results.innerHTML=providers.map(p=>`
-<div class="provider">
-<div>
-<div class="name">${p[0]}</div>
-<div class="status">Integracja w przygotowaniu</div>
-</div>
-<div class="price">—</div>
-</div>
-`).join("");
-
-const history=document.getElementById("history");
-const entry=document.createElement("p");
-entry.className="small";
-entry.textContent=new Date().toLocaleString("pl-PL")+" · "+isbn;
-history.prepend(entry);
+renderResults();
 }
+
 async function scanISBN(){
 const msg=document.getElementById("message");
+
 if(!("BarcodeDetector" in window)){
 msg.style.color="#b45309";
-msg.textContent="Skaner aparatu dodamy w kolejnym etapie. Na razie wpisz ISBN ręcznie.";
+msg.textContent="Skaner niedostępny w tej przeglądarce. Wpisz ISBN ręcznie.";
 return;
 }
+
 try{
 const detector=new BarcodeDetector({formats:["ean_13"]});
 const stream=await navigator.mediaDevices.getUserMedia({
 video:{facingMode:"environment"}
 });
+
 const video=document.createElement("video");
 video.srcObject=stream;
 await video.play();
+
 const scan=document.createElement("div");
 scan.style.cssText="position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center";
+
 video.style.cssText="width:100%;max-height:70vh";
+
 const close=document.createElement("button");
 close.textContent="Zamknij skaner";
 close.style.cssText="margin:20px;padding:15px";
+
 scan.append(video,close);
 document.body.append(scan);
+
 let active=true;
+
 function stop(){
 active=false;
 stream.getTracks().forEach(t=>t.stop());
 scan.remove();
 }
+
 close.onclick=stop;
+
 async function detect(){
 if(!active)return;
 try{
@@ -183,19 +184,20 @@ return;
 requestAnimationFrame(detect);
 }
 detect();
+
 }catch(e){
-msg.textContent="Brak dostępu do aparatu. Sprawdź uprawnienia Chrome.";
+msg.style.color="#dc2626";
+msg.textContent="Brak dostępu do aparatu. Sprawdź uprawnienia.";
 }
 }
-</script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("ISBN Scanner: tryb offline aktywny"))
-      .catch(error => console.error("Błąd Service Workera:", error));
-  });
+
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("./sw.js")
+.catch(error=>console.error(error));
+});
 }
 </script>
 </body>
 </html>
+
