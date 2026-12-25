@@ -50,6 +50,17 @@ footer{text-align:center;color:#9ca3af;font-size:12px;padding:20px}
 <label for="isbn">Kod ISBN książki</label>
 <input id="isbn" type="text" inputmode="numeric"
 placeholder="Wpisz 13 cyfr ISBN" maxlength="17">
+
+<label for="condition" style="display:block;margin-top:18px">
+  Stan książki
+</label>
+<select id="condition"
+style="width:100%;padding:15px;margin-top:10px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;background:white">
+  <option value="jak-nowa" selected>Jak nowa</option>
+  <option value="minimalne">Minimalne ślady użytkowania</option>
+  <option value="dobry">Dobry</option>
+  <option value="widoczne">Widoczne ślady użytkowania</option>
+</select>
 <button class="primary" onclick="checkISBN()">
 SPRAWDŹ WYCENY
 </button>
