@@ -1,0 +1,19 @@
+{
+  "name": "ISBN Scanner",
+  "short_name": "ISBN Scanner",
+  "description": "Porównywarka wycen książek po numerze ISBN",
+  "start_url": "/isbn-scanner/",
+  "scope": "/isbn-scanner/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#172554",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
