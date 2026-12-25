@@ -14,16 +14,13 @@ jobs:
       - name: Uruchom Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Zainstaluj Playwright
         run: |
           npm init -y
           npm install playwright
           npx playwright install --with-deps chromium
-
-      
-      
 
       - name: Wpisz ISBN w formularzu SkupSzop
         run: |
@@ -56,4 +53,5 @@ jobs:
             await browser.close();
           }
           EOF
+
 
