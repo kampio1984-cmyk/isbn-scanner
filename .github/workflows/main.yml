@@ -22,7 +22,8 @@ jobs:
           npm install playwright
           npx playwright install --with-deps chromium
 
-      - name: Otwórz SkupSzop i sprawdź formularz
+      
+      - name: Rozpoznaj pola formularza SkupSzop
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -36,11 +37,27 @@ jobs:
               timeout: 60000
             });
 
-            console.log('Tytuł strony:', await page.title());
-            console.log('Adres strony:', page.url());
-            console.log('Pola formularza:', await page.locator('input').count());
-            console.log('Przyciski:', await page.locator('button').allTextContents());
+            const odmowa = page.getByRole('button', { name: 'Odmowa', exact: true });
+            if (await odmowa.isVisible().catch(() => false)) {
+              await odmowa.click();
+            }
+
+            await page.waitForTimeout(2000);
+
+            const inputs = await page.locator('input').evaluateAll(elements =>
+              elements.map((el, i) => ({
+                numer: i + 1,
+                type: el.type,
+                name: el.name,
+                id: el.id,
+                placeholder: el.placeholder,
+                ariaLabel: el.getAttribute('aria-label')
+              }))
+            );
+
+            console.log('POLA FORMULARZA:', JSON.stringify(inputs, null, 2));
           } finally {
             await browser.close();
           }
           EOF
+
