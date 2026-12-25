@@ -23,7 +23,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       
-      - name: Rozpoznaj pola formularza SkupSzop
+      
+
+      - name: Wpisz ISBN w formularzu SkupSzop
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -42,20 +44,14 @@ jobs:
               await odmowa.click();
             }
 
-            await page.waitForTimeout(2000);
+            const poleISBN = page.locator('input[name="isbn"]');
+            await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
+            await poleISBN.fill('9788324084579');
 
-            const inputs = await page.locator('input').evaluateAll(elements =>
-              elements.map((el, i) => ({
-                numer: i + 1,
-                type: el.type,
-                name: el.name,
-                id: el.id,
-                placeholder: el.placeholder,
-                ariaLabel: el.getAttribute('aria-label')
-              }))
-            );
+            console.log('Wpisany ISBN:', await poleISBN.inputValue());
 
-            console.log('POLA FORMULARZA:', JSON.stringify(inputs, null, 2));
+            const przyciski = await page.locator('button:visible').allTextContents();
+            console.log('Widoczne przyciski:', JSON.stringify(przyciski, null, 2));
           } finally {
             await browser.close();
           }
