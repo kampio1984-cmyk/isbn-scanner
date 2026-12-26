@@ -55,12 +55,16 @@ jobs:
 
             const wynik = tekst.match(/Wstępna wycena:\s*([\d\s]+[,.]?\d*)\s*zł/i);
 
-            if (wynik) {
-              console.log('STATUS: OK');
-              console.log('SKUPSZOP_CENA:', wynik[1].trim().replace(/\s/g, '').replace(',', '.') + ' PLN');
-            } else {
-              console.log('STATUS: BRAK WYCENY LUB INNY KOMUNIKAT');
-            }
+if (wynik) {
+  console.log('STATUS: OK');
+  console.log('SKUPSZOP_CENA:', wynik[1].trim().replace(/\s/g, '').replace(',', '.') + ' PLN');
+
+} else if (tekst.includes('nie jesteśmy zainteresowani zakupem tej pozycji')) {
+  console.log('STATUS: BRAK ZAINTERESOWANIA');
+
+} else {
+  console.log('STATUS: BŁĄD LUB NIEZNANY KOMUNIKAT');
+}
 
           } finally {
             await browser.close();
