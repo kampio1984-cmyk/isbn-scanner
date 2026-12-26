@@ -109,7 +109,7 @@ jobs:
           }
           EOF
 
-      - name: Sprawdz elementy listy SkoopBook
+            - name: Odczytaj cenę SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -124,32 +124,28 @@ jobs:
             });
 
             await page.waitForTimeout(5000);
+
             await page.locator('#isbn').fill('9788324084579');
             await page.locator('input[type="submit"]').first().click();
+
             await page.waitForTimeout(7000);
 
             await page.locator('button.dropdown-toggle').first().click();
             await page.waitForTimeout(1000);
 
-            console.log('TEKST PRZYCISKU:');
+            const opcja = page.locator('a.dropdown-item').first();
+            console.log('PIERWSZA OPCJA:', await opcja.innerText());
+
+            await opcja.click();
+            await page.waitForTimeout(3000);
+
+            console.log('WYBRANY STAN:');
             console.log(await page.locator('button.dropdown-toggle').first().innerText());
 
-            const elementy = await page.locator('body *').evaluateAll(elements =>
-              elements
-                .filter(el => el.innerText?.trim() === 'Jak nowy')
-                .map(el => ({
-                  tag: el.tagName,
-                  text: el.innerText,
-                  class: el.className,
-                  visible: !!(el.offsetWidth || el.offsetHeight)
-                }))
-            );
+            const tekst = await page.locator('body').innerText();
+            console.log('TEKST PO WYBORZE STANU:');
+            console.log(tekst.slice(0, 4000));
 
-            console.log('ELEMENTY JAK NOWY:');
-            console.log(JSON.stringify(elementy, null, 2));
-
-            console.log('TEKST STRONY:');
-            console.log((await page.locator('body').innerText()).slice(0, 4000));
           } finally {
             await browser.close();
           }
