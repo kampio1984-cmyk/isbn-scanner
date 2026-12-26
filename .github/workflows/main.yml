@@ -68,7 +68,7 @@ jobs:
             await browser.close();
           }
           EOF
-      - name: Zbadaj formularz 24litery
+            - name: Zbadaj formularz 24litery
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -81,12 +81,11 @@ jobs:
               waitUntil: 'domcontentloaded',
               timeout: 60000
             });
-          await page.waitForTimeout(15000);
 
-console.log('TYTUL PO OCZEKIWANIU:', await page.title());
-console.log('TEKST STRONY:', (await page.locator('body').innerText()).slice(0, 5000));
+            await page.waitForTimeout(15000);
 
-            console.log('TYTUL:', await page.title());
+            console.log('TYTUL PO OCZEKIWANIU:', await page.title());
+            console.log('TEKST STRONY:', (await page.locator('body').innerText()).slice(0, 5000));
 
             const pola = await page.locator('input').evaluateAll(elements =>
               elements.map(el => ({
