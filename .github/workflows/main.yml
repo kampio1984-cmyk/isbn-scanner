@@ -68,3 +68,41 @@ jobs:
             await browser.close();
           }
           EOF
+      - name: Zbadaj formularz 24litery
+        run: |
+          node --input-type=module <<'EOF'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+
+          try {
+            await page.goto('https://skup.24litery.pl/', {
+              waitUntil: 'domcontentloaded',
+              timeout: 60000
+            });
+
+            console.log('TYTUL:', await page.title());
+
+            const pola = await page.locator('input').evaluateAll(elements =>
+              elements.map(el => ({
+                type: el.type,
+                name: el.name,
+                id: el.id,
+                placeholder: el.placeholder,
+                ariaLabel: el.getAttribute('aria-label')
+              }))
+            );
+
+            console.log('POLA FORMULARZA:', JSON.stringify(pola, null, 2));
+
+            const przyciski = await page.locator('button').evaluateAll(elements =>
+              elements.map(el => el.innerText.trim())
+            );
+
+            console.log('PRZYCISKI:', JSON.stringify(przyciski, null, 2));
+
+          } finally {
+            await browser.close();
+          }
+          EOF
