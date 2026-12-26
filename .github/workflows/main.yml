@@ -67,8 +67,10 @@ jobs:
           } finally {
             await browser.close();
           }
+          
           EOF
-            - name: Zbadaj formularz 24litery
+
+      - name: Zbadaj formularz 24litery
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
