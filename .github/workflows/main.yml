@@ -49,13 +49,21 @@ jobs:
 
             await page.getByText('Dodaj do wyceny', { exact: false }).first().click();
 
-            await page.waitForFunction(
-              () => document.body.innerText.includes('Wstępna wycena:'),
-              { timeout: 20000 }
-            );
+            await page.waitForTimeout(5000);
 
-            const tekst = await page.locator('body').innerText();
-            const wynik = tekst.match(/Wstępna wycena:\s*([\d\s]+[,.]?\d*)\s*zł/i);
+const tekst = await page.locator('body').innerText();
+
+console.log('PELNY TEKST STRONY:');
+console.log(tekst);
+
+const wynik = tekst.match(/Wstępna wycena:\s*([\d\s]+[,.]?\d*)\s*zł/i);
+
+if (wynik) {
+  console.log('STATUS: OK');
+  console.log('SKUPSZOP_CENA:', wynik[1].trim().replace(/\s/g, '').replace(',', '.') + ' PLN');
+} else {
+  console.log('STATUS: BRAK WYCENY LUB INNY KOMUNIKAT');
+}
 
             if (wynik) {
               console.log('STATUS: OK');
@@ -65,7 +73,7 @@ jobs:
             }
 
           } finally {
-            await browser.close();
+           await browser.close();
           }
           EOF
 
