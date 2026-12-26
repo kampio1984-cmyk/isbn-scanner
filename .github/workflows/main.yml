@@ -70,7 +70,8 @@ jobs:
           
           EOF
 
-      - name: Zbadaj formularz 24litery
+      
+      - name: Wyszukaj ISBN w 24litery
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -86,28 +87,29 @@ jobs:
 
             await page.waitForTimeout(15000);
 
-            console.log('TYTUL PO OCZEKIWANIU:', await page.title());
-            console.log('TEKST STRONY:', (await page.locator('body').innerText()).slice(0, 5000));
+            const odmowa = page.getByRole('button', {
+              name: 'Odrzuć wszystkie pliki cookie',
+              exact: true
+            });
 
-            const pola = await page.locator('input').evaluateAll(elements =>
-              elements.map(el => ({
-                type: el.type,
-                name: el.name,
-                id: el.id,
-                placeholder: el.placeholder,
-                ariaLabel: el.getAttribute('aria-label')
-              }))
-            );
+            if (await odmowa.isVisible().catch(() => false)) {
+              await odmowa.click();
+            }
 
-            console.log('POLA FORMULARZA:', JSON.stringify(pola, null, 2));
+            const poleISBN = page.locator('input[name="s"]');
+            await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
+            await poleISBN.fill('9788324084579');
+            await poleISBN.press('Enter');
 
-            const przyciski = await page.locator('button').evaluateAll(elements =>
-              elements.map(el => el.innerText.trim())
-            );
+            await page.waitForTimeout(7000);
 
-            console.log('PRZYCISKI:', JSON.stringify(przyciski, null, 2));
+            console.log('ADRES:', page.url());
+            console.log('TYTUL:', await page.title());
+            console.log('WYNIK WYSZUKIWANIA:');
+            console.log((await page.locator('body').innerText()).slice(0, 7000));
 
           } finally {
             await browser.close();
           }
           EOF
+
