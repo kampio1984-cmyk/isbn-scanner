@@ -146,7 +146,8 @@ jobs:
 
       
       
-      - name: Sprawdz opcje stanu SkoopBook
+      
+      - name: Sprawdz przyciski SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -165,35 +166,28 @@ jobs:
             await page.locator('#isbn').fill('9788324084579');
             await page.locator('input[type="submit"]').first().click();
 
-            await page.waitForTimeout(5000);
+            await page.waitForTimeout(7000);
 
-            await page.getByRole('button', {
-              name: 'Stan',
-              exact: true
-            }).click();
+            console.log('ADRES:', page.url());
+            console.log('TEKST STRONY:');
+            console.log((await page.locator('body').innerText()).slice(0, 4000));
 
-            await page.waitForTimeout(1000);
-
-            console.log('OPCJE WYBORU STANU:');
-
-            const elementy = await page.locator('body *:visible').evaluateAll(elements =>
-              elements
-                .filter(el => el.children.length === 0)
-                .map(el => ({
-                  tag: el.tagName,
-                  text: el.innerText?.trim(),
-                  role: el.getAttribute('role'),
-                  ariaLabel: el.getAttribute('aria-label')
-                }))
-                .filter(el => el.text || el.role || el.ariaLabel)
+            const przyciski = await page.locator('button').evaluateAll(elements =>
+              elements.map(el => ({
+                text: el.innerText.trim(),
+                aria: el.getAttribute('aria-label'),
+                title: el.getAttribute('title'),
+                class: el.className
+              }))
             );
 
-            console.log(JSON.stringify(elementy, null, 2));
+            console.log('WSZYSTKIE PRZYCISKI:', JSON.stringify(przyciski, null, 2));
 
           } finally {
             await browser.close();
           }
           EOF
+
 
 
 
