@@ -149,7 +149,7 @@ jobs:
       
       
       
-      - name: Wybierz Jak nowy w SkoopBook
+            - name: Sprawdz elementy listy SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -171,20 +171,28 @@ jobs:
             await page.waitForTimeout(7000);
 
             await page.locator('button.dropdown-toggle').first().click();
-            await page.waitForTimeout(500);
+            await page.waitForTimeout(1000);
 
-            await page.locator('.dropdown-item').filter({
-              hasText: /^Jak nowy$/
-            }).click();
+            console.log('TEKST PRZYCISKU:');
+            console.log(await page.locator('button.dropdown-toggle').first().innerText());
 
-            await page.waitForTimeout(3000);
+            console.log('WSZYSTKIE ELEMENTY Z TEKSTEM JAK NOWY:');
 
-            console.log('WYBRANY STAN:',
-              await page.locator('button.dropdown-toggle').first().innerText()
+            const elementy = await page.locator('body *').evaluateAll(elements =>
+              elements
+                .filter(el => el.innerText?.trim() === 'Jak nowy')
+                .map(el => ({
+                  tag: el.tagName,
+                  text: el.innerText,
+                  class: el.className,
+                  visible: !!(el.offsetWidth || el.offsetHeight)
+                }))
             );
 
-            console.log('WYNIK PO WYBORZE STANU:');
-            console.log((await page.locator('body').innerText()).slice(0, 5000));
+            console.log(JSON.stringify(elementy, null, 2));
+
+            console.log('TEKST STRONY:');
+            console.log((await page.locator('body').innerText()).slice(0, 4000));
 
           } finally {
             await browser.close();
