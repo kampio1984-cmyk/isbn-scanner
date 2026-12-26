@@ -147,7 +147,8 @@ jobs:
       
       
       
-      - name: Sprawdz przyciski SkoopBook
+      
+      - name: Otworz liste stanow SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -168,25 +169,33 @@ jobs:
 
             await page.waitForTimeout(7000);
 
-            console.log('ADRES:', page.url());
-            console.log('TEKST STRONY:');
-            console.log((await page.locator('body').innerText()).slice(0, 4000));
+            const przycisk = page.locator('button.dropdown-toggle').first();
+            await przycisk.waitFor({ state: 'visible', timeout: 20000 });
+            await przycisk.click();
 
-            const przyciski = await page.locator('button').evaluateAll(elements =>
+            await page.waitForTimeout(1000);
+
+            console.log('LISTA STANOW:');
+            console.log((await page.locator('body').innerText()).slice(0, 5000));
+
+            const opcje = await page.locator(
+              '.dropdown-menu, [role="menu"], .dropdown-item'
+            ).evaluateAll(elements =>
               elements.map(el => ({
+                tag: el.tagName,
                 text: el.innerText.trim(),
-                aria: el.getAttribute('aria-label'),
-                title: el.getAttribute('title'),
-                class: el.className
+                class: el.className,
+                role: el.getAttribute('role')
               }))
             );
 
-            console.log('WSZYSTKIE PRZYCISKI:', JSON.stringify(przyciski, null, 2));
+            console.log('ELEMENTY LISTY:', JSON.stringify(opcje, null, 2));
 
           } finally {
             await browser.close();
           }
           EOF
+
 
 
 
