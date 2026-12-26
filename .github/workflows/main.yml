@@ -145,7 +145,8 @@ jobs:
 
 
       
-      - name: Wyszukaj ISBN w SkoopBook
+      
+      - name: Sprawdz opcje stanu SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -161,42 +162,39 @@ jobs:
 
             await page.waitForTimeout(5000);
 
-            const poleISBN = page.locator('#isbn');
-            await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
-            await poleISBN.fill('9788324084579');
-
+            await page.locator('#isbn').fill('9788324084579');
             await page.locator('input[type="submit"]').first().click();
 
-            await page.waitForTimeout(7000);
+            await page.waitForTimeout(5000);
 
-            console.log('ADRES:', page.url());
-            console.log('TYTUL:', await page.title());
-            console.log('WYNIK:');
-            console.log((await page.locator('body').innerText()).slice(0, 7000));
+            await page.getByRole('button', {
+              name: 'Stan',
+              exact: true
+            }).click();
 
-            const pola = await page.locator('input, select, button').evaluateAll(elements =>
-              elements.map(el => ({
-                tag: el.tagName,
-                type: el.type || '',
-                name: el.name || '',
-                id: el.id || '',
-                text: el.innerText?.trim() || '',
-                value: el.value || '',
-                options: el.tagName === 'SELECT'
-                  ? Array.from(el.options).map(o => ({
-                      text: o.text,
-                      value: o.value
-                    }))
-                  : []
-              }))
+            await page.waitForTimeout(1000);
+
+            console.log('OPCJE WYBORU STANU:');
+
+            const elementy = await page.locator('body *:visible').evaluateAll(elements =>
+              elements
+                .filter(el => el.children.length === 0)
+                .map(el => ({
+                  tag: el.tagName,
+                  text: el.innerText?.trim(),
+                  role: el.getAttribute('role'),
+                  ariaLabel: el.getAttribute('aria-label')
+                }))
+                .filter(el => el.text || el.role || el.ariaLabel)
             );
 
-            console.log('ELEMENTY FORMULARZA:', JSON.stringify(pola, null, 2));
+            console.log(JSON.stringify(elementy, null, 2));
 
           } finally {
             await browser.close();
           }
           EOF
+
 
 
 
