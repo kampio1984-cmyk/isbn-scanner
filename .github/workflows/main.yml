@@ -149,7 +149,7 @@ jobs:
       
       
       
-            - name: Sprawdz elementy listy SkoopBook
+                        - name: Sprawdz elementy listy SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
