@@ -210,6 +210,108 @@ jobs:
           }
           EOF
 
+      - name: Sprawdz formularz Tezeusz
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'EOF'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+
+          try {
+            await page.goto('https://skupksiazek.pl/', {
+              waitUntil: 'domcontentloaded',
+              timeout: 60000
+            });
+
+            await page.waitForTimeout(7000);
+
+            console.log('TYTUL STRONY:');
+            console.log(await page.title());
+
+            console.log('POLA FORMULARZA:');
+
+            const pola = await page.locator('input').evaluateAll(elements =>
+              elements.map(el => ({
+                type: el.type,
+                name: el.name,
+                id: el.id,
+                placeholder: el.placeholder,
+                value: el.value
+              }))
+            );
+
+            console.log(JSON.stringify(pola, null, 2));
+
+            console.log('PRZYCISKI:');
+
+            const przyciski = await page.locator('button, input[type="submit"]').evaluateAll(elements =>
+              elements.map(el => ({
+                tag: el.tagName,
+                text: el.innerText,
+                value: el.value,
+                type: el.type
+              }))
+            );
+
+            console.log(JSON.stringify(przyciski, null, 2));
+
+            console.log('TEKST STRONY PRZED WYCENA:');
+            console.log((await page.locator('body').innerText()).slice(0, 4000));
+
+            const pole = page.locator('input[placeholder*="ISBN"]').first();
+
+            await pole.waitFor({
+              state: 'visible',
+              timeout: 20000
+            });
+
+            await pole.fill('9788324084579');
+
+            await page.getByRole('button', {
+              name: 'WYCEŃ',
+              exact: true
+            }).click();
+
+            await page.waitForTimeout(7000);
+
+            console.log('POLA PO WPROWADZENIU ISBN:');
+
+            const polaPo = await page.locator('input, select, textarea').evaluateAll(elements =>
+              elements.map(el => ({
+                tag: el.tagName,
+                type: el.type,
+                name: el.name,
+                id: el.id,
+                placeholder: el.placeholder,
+                value: el.value
+              }))
+            );
+
+            console.log(JSON.stringify(polaPo, null, 2));
+
+            console.log('PRZYCISKI PO WPROWADZENIU ISBN:');
+
+            const przyciskiPo = await page.locator('button, input[type="submit"]').evaluateAll(elements =>
+              elements.map(el => ({
+                tag: el.tagName,
+                text: el.innerText,
+                value: el.value,
+                type: el.type
+              }))
+            );
+
+            console.log(JSON.stringify(przyciskiPo, null, 2));
+
+            console.log('TEKST STRONY PO WYCENIE:');
+            console.log((await page.locator('body').innerText()).slice(0, 5000));
+
+          } finally {
+            await browser.close();
+          }
+          EOF
+
 
 
 
