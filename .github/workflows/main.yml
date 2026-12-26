@@ -6,6 +6,7 @@ on:
 jobs:
   test-skupszop:
     runs-on: ubuntu-latest
+
     steps:
       - name: Pobierz repozytorium
         uses: actions/checkout@v4
@@ -40,19 +41,11 @@ jobs:
               await odmowa.click();
             }
 
-            const poleISBN = page.locator('input[name="isbn"]');
-            await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
-            await poleISBN.fill('9788371804151');
-
+            await page.locator('input[name="isbn"]').fill('9788371804151');
             await page.getByText('Dodaj do wyceny', { exact: false }).first().click();
-
             await page.waitForTimeout(5000);
 
             const tekst = await page.locator('body').innerText();
-
-            console.log('PELNY TEKST STRONY:');
-            console.log(tekst);
-
             const wynik = tekst.match(/Wstępna wycena:\s*([\d\s]+[,.]?\d*)\s*zł/i);
 
             if (wynik) {
@@ -62,17 +55,13 @@ jobs:
               console.log('STATUS: BRAK ZAINTERESOWANIA');
             } else {
               console.log('STATUS: BŁĄD LUB NIEZNANY KOMUNIKAT');
+              console.log(tekst);
             }
-
           } finally {
             await browser.close();
           }
-          
           EOF
 
-      
-      
-      
       - name: Odczytaj cenę 24litery
         continue-on-error: true
         run: |
@@ -83,73 +72,44 @@ jobs:
           const page = await browser.newPage();
 
           try {
-            let polaczono = false;
+            await page.goto('https://skup.24litery.pl/', {
+              waitUntil: 'commit',
+              timeout: 60000
+            });
 
-            for (let i = 1; i <= 2; i++) {
-              try {
-                console.log('PROBA POLACZENIA:', i);
+            await page.waitForTimeout(15000);
 
-                await page.goto('https://skup.24litery.pl/', {
-                  waitUntil: 'commit',
-                  timeout: 60000
-                });
+            const odmowa = page.getByRole('button', {
+              name: 'Odrzuć wszystkie pliki cookie',
+              exact: true
+            });
 
-                polaczono = true;
-                break;
-              } catch (e) {
-                console.log('PROBLEM Z POLACZENIEM:', e.message);
-              }
+            if (await odmowa.isVisible().catch(() => false)) {
+              await odmowa.click();
             }
 
-            if (!polaczono) {
-              console.log('STATUS: BLAD POLACZENIA 24LITERY');
+            const poleISBN = page.locator('input[name="s"]');
+            await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
+            await poleISBN.fill('9788324084579');
+            await poleISBN.press('Enter');
+            await page.waitForTimeout(7000);
+
+            const tekst = await page.locator('body').innerText();
+            const wynik = tekst.match(/Nasza wycena zakupu\s*([\d\s]+[,.]\d{2})\s*zł/i);
+
+            if (wynik) {
+              console.log('STATUS: OK');
+              console.log('24LITERY_CENA:', wynik[1].trim().replace(/\s/g, '').replace(',', '.') + ' PLN');
             } else {
-              await page.waitForTimeout(15000);
-
-              const odmowa = page.getByRole('button', {
-                name: 'Odrzuć wszystkie pliki cookie',
-                exact: true
-              });
-
-              if (await odmowa.isVisible().catch(() => false)) {
-                await odmowa.click();
-              }
-
-              const poleISBN = page.locator('input[name="s"]');
-              await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
-              await poleISBN.fill('9788324084579');
-              await poleISBN.press('Enter');
-
-              await page.waitForTimeout(7000);
-
-              const tekst = await page.locator('body').innerText();
-
-              const wynik = tekst.match(
-                /Nasza wycena zakupu\s*([\d\s]+[,.]\d{2})\s*zł/i
-              );
-
-              if (wynik) {
-                const cena = wynik[1].trim().replace(/\s/g, '').replace(',', '.');
-                console.log('STATUS: OK');
-                console.log('24LITERY_CENA:', cena + ' PLN');
-              } else {
-                console.log('STATUS: BRAK CENY LUB NIEZNANY WYNIK');
-                console.log('TEKST STRONY:', tekst.slice(0, 4000));
-              }
+              console.log('STATUS: BRAK CENY LUB NIEZNANY WYNIK');
+              console.log(tekst.slice(0, 4000));
             }
-
           } finally {
             await browser.close();
           }
           EOF
 
-
-      
-      
-      
-      
-      
-                        - name: Sprawdz elementy listy SkoopBook
+      - name: Sprawdz elementy listy SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -164,10 +124,8 @@ jobs:
             });
 
             await page.waitForTimeout(5000);
-
             await page.locator('#isbn').fill('9788324084579');
             await page.locator('input[type="submit"]').first().click();
-
             await page.waitForTimeout(7000);
 
             await page.locator('button.dropdown-toggle').first().click();
@@ -175,8 +133,6 @@ jobs:
 
             console.log('TEKST PRZYCISKU:');
             console.log(await page.locator('button.dropdown-toggle').first().innerText());
-
-            console.log('WSZYSTKIE ELEMENTY Z TEKSTEM JAK NOWY:');
 
             const elementy = await page.locator('body *').evaluateAll(elements =>
               elements
@@ -189,17 +145,15 @@ jobs:
                 }))
             );
 
+            console.log('ELEMENTY JAK NOWY:');
             console.log(JSON.stringify(elementy, null, 2));
 
             console.log('TEKST STRONY:');
             console.log((await page.locator('body').innerText()).slice(0, 4000));
-
           } finally {
             await browser.close();
           }
           EOF
-
-
 
 
 
