@@ -23,7 +23,7 @@ jobs:
           npx playwright install --with-deps chromium
 
 
-      - name: Odczytaj cenę SkupSzop
+            - name: Odczytaj cenę SkupSzop
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
