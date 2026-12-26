@@ -71,7 +71,8 @@ jobs:
           EOF
 
       
-      - name: Wyszukaj ISBN w 24litery
+      
+      - name: Odczytaj cenę 24litery
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -103,13 +104,24 @@ jobs:
 
             await page.waitForTimeout(7000);
 
-            console.log('ADRES:', page.url());
-            console.log('TYTUL:', await page.title());
-            console.log('WYNIK WYSZUKIWANIA:');
-            console.log((await page.locator('body').innerText()).slice(0, 7000));
+            const tekst = await page.locator('body').innerText();
+
+            const wynik = tekst.match(
+              /Nasza wycena zakupu\s*([\d\s]+[,.]\d{2})\s*zł/i
+            );
+
+            if (wynik) {
+              const cena = wynik[1].trim().replace(/\s/g, '').replace(',', '.');
+              console.log('STATUS: OK');
+              console.log('24LITERY_CENA:', cena + ' PLN');
+            } else {
+              console.log('STATUS: BRAK CENY LUB NIEZNANY WYNIK');
+              console.log('TEKST STRONY:', tekst.slice(0, 4000));
+            }
 
           } finally {
             await browser.close();
           }
           EOF
+
 
