@@ -45,7 +45,7 @@ jobs:
 
             const poleISBN = page.locator('input[name="isbn"]');
             await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
-            await poleISBN.fill('9788324084579');
+            await poleISBN.fill('9788371804151');
 
             await page.getByText('Dodaj do wyceny', { exact: false }).first().click();
 
