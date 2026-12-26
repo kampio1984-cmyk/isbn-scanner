@@ -148,7 +148,8 @@ jobs:
       
       
       
-      - name: Otworz liste stanow SkoopBook
+      
+      - name: Wybierz Jak nowy w SkoopBook
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -169,32 +170,27 @@ jobs:
 
             await page.waitForTimeout(7000);
 
-            const przycisk = page.locator('button.dropdown-toggle').first();
-            await przycisk.waitFor({ state: 'visible', timeout: 20000 });
-            await przycisk.click();
+            await page.locator('button.dropdown-toggle').first().click();
+            await page.waitForTimeout(500);
 
-            await page.waitForTimeout(1000);
+            await page.locator('.dropdown-item').filter({
+              hasText: /^Jak nowy$/
+            }).click();
 
-            console.log('LISTA STANOW:');
-            console.log((await page.locator('body').innerText()).slice(0, 5000));
+            await page.waitForTimeout(3000);
 
-            const opcje = await page.locator(
-              '.dropdown-menu, [role="menu"], .dropdown-item'
-            ).evaluateAll(elements =>
-              elements.map(el => ({
-                tag: el.tagName,
-                text: el.innerText.trim(),
-                class: el.className,
-                role: el.getAttribute('role')
-              }))
+            console.log('WYBRANY STAN:',
+              await page.locator('button.dropdown-toggle').first().innerText()
             );
 
-            console.log('ELEMENTY LISTY:', JSON.stringify(opcje, null, 2));
+            console.log('WYNIK PO WYBORZE STANU:');
+            console.log((await page.locator('body').innerText()).slice(0, 5000));
 
           } finally {
             await browser.close();
           }
           EOF
+
 
 
 
