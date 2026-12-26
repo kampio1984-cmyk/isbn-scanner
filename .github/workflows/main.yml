@@ -72,7 +72,9 @@ jobs:
 
       
       
+      
       - name: Odczytaj cenę 24litery
+        continue-on-error: true
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
@@ -81,48 +83,66 @@ jobs:
           const page = await browser.newPage();
 
           try {
-            await page.goto('https://skup.24litery.pl/', {
-              waitUntil: 'domcontentloaded',
-              timeout: 60000
-            });
+            let polaczono = false;
 
-            await page.waitForTimeout(15000);
+            for (let i = 1; i <= 2; i++) {
+              try {
+                console.log('PROBA POLACZENIA:', i);
 
-            const odmowa = page.getByRole('button', {
-              name: 'Odrzuć wszystkie pliki cookie',
-              exact: true
-            });
+                await page.goto('https://skup.24litery.pl/', {
+                  waitUntil: 'commit',
+                  timeout: 60000
+                });
 
-            if (await odmowa.isVisible().catch(() => false)) {
-              await odmowa.click();
+                polaczono = true;
+                break;
+              } catch (e) {
+                console.log('PROBLEM Z POLACZENIEM:', e.message);
+              }
             }
 
-            const poleISBN = page.locator('input[name="s"]');
-            await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
-            await poleISBN.fill('9788324084579');
-            await poleISBN.press('Enter');
-
-            await page.waitForTimeout(7000);
-
-            const tekst = await page.locator('body').innerText();
-
-            const wynik = tekst.match(
-              /Nasza wycena zakupu\s*([\d\s]+[,.]\d{2})\s*zł/i
-            );
-
-            if (wynik) {
-              const cena = wynik[1].trim().replace(/\s/g, '').replace(',', '.');
-              console.log('STATUS: OK');
-              console.log('24LITERY_CENA:', cena + ' PLN');
+            if (!polaczono) {
+              console.log('STATUS: BLAD POLACZENIA 24LITERY');
             } else {
-              console.log('STATUS: BRAK CENY LUB NIEZNANY WYNIK');
-              console.log('TEKST STRONY:', tekst.slice(0, 4000));
+              await page.waitForTimeout(15000);
+
+              const odmowa = page.getByRole('button', {
+                name: 'Odrzuć wszystkie pliki cookie',
+                exact: true
+              });
+
+              if (await odmowa.isVisible().catch(() => false)) {
+                await odmowa.click();
+              }
+
+              const poleISBN = page.locator('input[name="s"]');
+              await poleISBN.waitFor({ state: 'visible', timeout: 20000 });
+              await poleISBN.fill('9788324084579');
+              await poleISBN.press('Enter');
+
+              await page.waitForTimeout(7000);
+
+              const tekst = await page.locator('body').innerText();
+
+              const wynik = tekst.match(
+                /Nasza wycena zakupu\s*([\d\s]+[,.]\d{2})\s*zł/i
+              );
+
+              if (wynik) {
+                const cena = wynik[1].trim().replace(/\s/g, '').replace(',', '.');
+                console.log('STATUS: OK');
+                console.log('24LITERY_CENA:', cena + ' PLN');
+              } else {
+                console.log('STATUS: BRAK CENY LUB NIEZNANY WYNIK');
+                console.log('TEKST STRONY:', tekst.slice(0, 4000));
+              }
             }
 
           } finally {
             await browser.close();
           }
           EOF
+
 
       - name: Zbadaj formularz SkoopBook
         run: |
