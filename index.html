@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -8,6 +7,7 @@
 <title>ISBN Scanner</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f4f6;color:#111827;font-family:Arial,sans-serif}
@@ -20,27 +20,38 @@ label{font-weight:bold;font-size:14px;display:block;margin-bottom:8px}
 input,select{width:100%;padding:15px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;background:white;margin-bottom:16px}
 button{border:0;border-radius:10px;padding:15px;font-size:15px;font-weight:bold;cursor:pointer}
 .primary{background:#2563eb;color:white;width:100%;margin-bottom:9px}
-.secondary{background:#e5e7eb;color:#111827;width:100%}
-#message{font-size:13px;margin-top:12px}
-.provider{display:flex;justify-content:space-between;align-items:center;padding:15px 10px;border-bottom:1px solid #eee}
+.secondary{background:#e5e7eb;color:#111827;width:100%;margin-bottom:9px}
+.tezeusz-button{background:#172554;color:white;width:100%;margin-bottom:9px}
+.save-button{background:#15803d;color:white;width:100%;margin-bottom:9px}
+#message{font-size:13px;margin-top:12px;line-height:1.5}
+.provider{display:flex;justify-content:space-between;align-items:center;padding:15px 10px;border-bottom:1px solid #eee;gap:10px}
 .provider:last-child{border:0}
 .name{font-weight:bold}
-.price{font-weight:bold;font-size:17px}
+.price{font-weight:bold;font-size:17px;white-space:nowrap}
 .status{font-size:12px;color:#6b7280;margin-top:5px}
 .best{background:#ecfdf5;border:1px solid #86efac;border-radius:10px}
 .summary{background:#ecfdf5;border-radius:12px;padding:16px;margin-top:16px}
 .summary strong{font-size:20px;color:#15803d}
 .small{font-size:12px;color:#6b7280;line-height:1.5}
+.tezeusz-panel{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:15px;margin-top:15px}
+.tezeusz-panel h4{margin:0 0 10px}
+.tezeusz-panel p{font-size:13px;line-height:1.5;color:#475569}
+.tezeusz-panel input{margin-bottom:10px}
+.copy-button{background:#e0e7ff;color:#1e40af;width:100%;margin-bottom:10px}
+.hidden{display:none}
 footer{text-align:center;color:#9ca3af;font-size:12px;padding:20px}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>📚 ISBN Scanner</h1>
 <p>Jeden skan. Cztery skupy. Najlepsza cena.</p>
 </header>
 
 <main>
+
 <section class="card">
 <h3>Znajdź najlepszą wycenę</h3>
 
@@ -69,13 +80,48 @@ SPRAWDŹ WYCENY
 
 <section class="card">
 <h3>Wyniki porównania</h3>
+
 <div id="results">
-<p class="small">Zeskanuj książkę, aby porównać ceny w czterech skupach.</p>
+<p class="small">
+Zeskanuj książkę, aby porównać ceny w czterech skupach.
+</p>
 </div>
+
+<div id="tezeuszPanel" class="tezeusz-panel hidden">
+
+<h4>📖 Ręczna wycena Tezeusz</h4>
+
+<p>
+Otwórz stronę Tezeusza, sprawdź cenę książki i wróć tutaj.
+Następnie wpisz otrzymaną kwotę.
+</p>
+
+<button class="tezeusz-button" onclick="openTezeusz()">
+OTWÓRZ TEZEUSZA
+</button>
+
+<button class="copy-button" onclick="copyISBN()">
+KOPIUJ ISBN
+</button>
+
+<label for="tezeuszPrice">Cena z Tezeusza (zł)</label>
+<input id="tezeuszPrice" type="number"
+inputmode="decimal" min="0" step="0.01"
+placeholder="Np. 15,26">
+
+<button class="save-button" onclick="saveTezeuszPrice()">
+ZAPISZ CENĘ TEZEUSZA
+</button>
+
+<div id="tezeuszMessage" class="small"></div>
+
+</div>
+
 </section>
+
 </main>
 
-<footer>ISBN Scanner · Wersja 0.2</footer>
+<footer>ISBN Scanner · Wersja 0.3</footer>
 
 <script>
 const providers = [
@@ -85,119 +131,285 @@ const providers = [
 "Tezeusz"
 ];
 
+let currentISBN = "";
+let prices = {};
+
 function normalize(value){
 return value.replace(/\D/g,"");
 }
 
 function validISBN(value){
-if(value.length!==13)return false;
-let sum=0;
-for(let i=0;i<12;i++){
-sum+=Number(value[i])*(i%2===0?1:3);
+if(value.length !== 13) return false;
+
+let sum = 0;
+
+for(let i = 0; i < 12; i++){
+sum += Number(value[i]) * (i % 2 === 0 ? 1 : 3);
 }
-return (10-sum%10)%10===Number(value[12]);
+
+return (10 - sum % 10) % 10 === Number(value[12]);
+}
+
+function formatPrice(value){
+return Number(value).toFixed(2).replace(".",",") + " zł";
 }
 
 function renderResults(){
-const results=document.getElementById("results");
 
-results.innerHTML=providers.map(name=>`
-<div class="provider">
+const results = document.getElementById("results");
+
+const available = Object.entries(prices)
+.filter(([name, value]) => Number.isFinite(value) && value >= 0)
+.sort((a,b) => b[1] - a[1]);
+
+const bestPrice = available.length ? available[0][1] : null;
+
+results.innerHTML = providers.map(name => {
+
+const hasPrice = Object.prototype.hasOwnProperty.call(prices,name);
+const isBest = hasPrice && bestPrice !== null &&
+prices[name] === bestPrice;
+
+let status = "Oczekuje na sprawdzenie";
+let price = "—";
+
+if(hasPrice){
+status = "Odczytana wycena";
+price = formatPrice(prices[name]);
+}
+
+if(name === "Tezeusz" && !hasPrice){
+status = "Wymaga ręcznego sprawdzenia";
+}
+
+return `
+<div class="provider ${isBest ? "best" : ""}">
 <div>
-<div class="name">${name}</div>
-<div class="status">Oczekuje na uruchomienie integracji</div>
+<div class="name">${name}${isBest ? " 🏆" : ""}</div>
+<div class="status">${status}</div>
 </div>
-<div class="price">—</div>
+<div class="price">${price}</div>
 </div>
-`).join("");
+`;
+
+}).join("");
+
+if(available.length){
+
+results.innerHTML += `
+<div class="summary">
+<div>Najlepsza aktualna oferta:</div>
+<strong>${formatPrice(bestPrice)}</strong>
+<div class="small">${available[0][0]}</div>
+</div>
+`;
+
+}else{
+
+results.innerHTML += `
+<p class="small">Nie wprowadzono jeszcze żadnej ceny.</p>
+`;
+
+}
+
 }
 
 function checkISBN(){
-const isbn=normalize(document.getElementById("isbn").value);
-const msg=document.getElementById("message");
+
+const isbn = normalize(document.getElementById("isbn").value);
+const msg = document.getElementById("message");
 
 if(!validISBN(isbn)){
-msg.style.color="#dc2626";
-msg.textContent="Nieprawidłowy ISBN-13. Sprawdź wpisany kod.";
+msg.style.color = "#dc2626";
+msg.textContent = "Nieprawidłowy ISBN-13. Sprawdź wpisany kod.";
 return;
 }
 
-msg.style.color="#15803d";
-msg.textContent="Poprawny ISBN: "+isbn+
-" · Stan: "+document.getElementById("condition").selectedOptions[0].text;
+currentISBN = isbn;
+prices = {};
+
+document.getElementById("tezeuszPrice").value = "";
+document.getElementById("tezeuszMessage").textContent = "";
+document.getElementById("tezeuszPanel").classList.remove("hidden");
+
+msg.style.color = "#15803d";
+msg.textContent =
+"Poprawny ISBN: " + isbn +
+" · Stan: " +
+document.getElementById("condition").selectedOptions[0].text;
 
 renderResults();
+
+}
+
+function openTezeusz(){
+
+if(!currentISBN){
+alert("Najpierw wpisz lub zeskanuj poprawny ISBN.");
+return;
+}
+
+window.open(
+"https://skupksiazek.pl/",
+"_blank",
+"noopener"
+);
+
+}
+
+async function copyISBN(){
+
+if(!currentISBN) return;
+
+const msg = document.getElementById("tezeuszMessage");
+
+try{
+
+await navigator.clipboard.writeText(currentISBN);
+msg.textContent = "ISBN skopiowany: " + currentISBN;
+
+}catch(e){
+
+const field = document.getElementById("isbn");
+field.select();
+
+try{
+document.execCommand("copy");
+msg.textContent = "ISBN skopiowany: " + currentISBN;
+}catch(error){
+msg.textContent = "Nie udało się skopiować ISBN. Skopiuj go ręcznie.";
+}
+
+}
+
+}
+
+function saveTezeuszPrice(){
+
+const input = document.getElementById("tezeuszPrice");
+const msg = document.getElementById("tezeuszMessage");
+
+const raw = input.value.replace(",",".");
+const price = Number(raw);
+
+if(!currentISBN){
+msg.textContent = "Najpierw sprawdź ISBN.";
+return;
+}
+
+if(raw.trim() === "" || !Number.isFinite(price) || price < 0){
+msg.textContent = "Wpisz prawidłową cenę.";
+return;
+}
+
+prices["Tezeusz"] = price;
+
+msg.textContent = "Zapisano cenę Tezeusza: " + formatPrice(price);
+
+renderResults();
+
 }
 
 async function scanISBN(){
-const msg=document.getElementById("message");
+
+const msg = document.getElementById("message");
 
 if(!("BarcodeDetector" in window)){
-msg.style.color="#b45309";
-msg.textContent="Skaner niedostępny w tej przeglądarce. Wpisz ISBN ręcznie.";
+msg.style.color = "#b45309";
+msg.textContent =
+"Skaner niedostępny w tej przeglądarce. Wpisz ISBN ręcznie.";
 return;
 }
 
 try{
-const detector=new BarcodeDetector({formats:["ean_13"]});
-const stream=await navigator.mediaDevices.getUserMedia({
+
+const detector = new BarcodeDetector({
+formats:["ean_13"]
+});
+
+const stream = await navigator.mediaDevices.getUserMedia({
 video:{facingMode:"environment"}
 });
 
-const video=document.createElement("video");
-video.srcObject=stream;
+const video = document.createElement("video");
+video.srcObject = stream;
 await video.play();
 
-const scan=document.createElement("div");
-scan.style.cssText="position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center";
+const scan = document.createElement("div");
 
-video.style.cssText="width:100%;max-height:70vh";
+scan.style.cssText =
+"position:fixed;inset:0;background:#000;z-index:10;" +
+"display:flex;flex-direction:column;align-items:center;justify-content:center";
 
-const close=document.createElement("button");
-close.textContent="Zamknij skaner";
-close.style.cssText="margin:20px;padding:15px";
+video.style.cssText = "width:100%;max-height:70vh";
+
+const close = document.createElement("button");
+close.textContent = "Zamknij skaner";
+close.style.cssText = "margin:20px;padding:15px";
 
 scan.append(video,close);
 document.body.append(scan);
 
-let active=true;
+let active = true;
 
 function stop(){
-active=false;
-stream.getTracks().forEach(t=>t.stop());
+
+active = false;
+stream.getTracks().forEach(t => t.stop());
 scan.remove();
+
 }
 
-close.onclick=stop;
+close.onclick = stop;
 
 async function detect(){
-if(!active)return;
+
+if(!active) return;
+
 try{
-const codes=await detector.detect(video);
+
+const codes = await detector.detect(video);
+
 if(codes.length){
-document.getElementById("isbn").value=codes[0].rawValue;
+
+document.getElementById("isbn").value = codes[0].rawValue;
 stop();
 checkISBN();
 return;
+
 }
+
 }catch(e){}
+
+if(active){
 requestAnimationFrame(detect);
 }
+
+}
+
 detect();
 
 }catch(e){
-msg.style.color="#dc2626";
-msg.textContent="Brak dostępu do aparatu. Sprawdź uprawnienia.";
+
+msg.style.color = "#dc2626";
+msg.textContent =
+"Brak dostępu do aparatu. Sprawdź uprawnienia.";
+
 }
+
 }
 
 if("serviceWorker" in navigator){
+
 window.addEventListener("load",()=>{
+
 navigator.serviceWorker.register("./sw.js")
-.catch(error=>console.error(error));
+.catch(error => console.error(error));
+
 });
+
 }
 </script>
+
 </body>
 </html>
-
